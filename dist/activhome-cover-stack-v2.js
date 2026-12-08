@@ -1,4 +1,12 @@
-// Activhome Cover Stack V2 - v0.2.13 (no-build, dependency-free)
+// Activhome Cover Stack V2 - v0.2.14 (no-build, dependency-free)
+// CHANGELOG v0.2.14:
+// - CORRECTIF: éditeur visuel vide avec les versions récentes de Home Assistant.
+//   HA peut appeler setConfig() avant d'insérer l'éditeur dans la page : la zone de
+//   dessin (shadowRoot) n'existait pas encore, le rendu échouait sans bruit et n'était
+//   jamais retenté. La zone de dessin est désormais créée dès la construction.
+// - CORRECTIF INSTALLATION: hacs.json enregistré sans BOM (caractère invisible en tête
+//   de fichier) ; HACS refusait la mise à jour (« missing the hacs.json file »).
+//
 // CHANGELOG v0.2.13:
 // - FIX ALIGNMENT: restore the validated store_banne vertical alignment (translateY(3px)).
 // - FIX CACHE: restore centralized SVG cache-busting through ICON_VERSION.
@@ -1058,6 +1066,12 @@
   }
 
   class ActivhomeCoverStackEditor extends HTMLElement {
+    constructor() {
+      super();
+      // v0.2.14 : zone de dessin créée tout de suite, quel que soit l'ordre d'appel de HA
+      this.attachShadow({ mode: "open" });
+    }
+
     set hass(hass) {
       this._hass = hass;
       if (this._form) this._form.hass = hass;
@@ -1099,6 +1113,7 @@
 
     _ensureRendered() {
       if (this._rendered) return;
+      if (!this.shadowRoot) this.attachShadow({ mode: "open" });
       this._rendered = true;
 
       this.shadowRoot.innerHTML = `
